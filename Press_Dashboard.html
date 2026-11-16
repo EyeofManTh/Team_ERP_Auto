@@ -443,7 +443,8 @@ function eff27(cc){
   let Ht=0;const p=SHOW.map(c=>{const g=eg(c),h=g.y.q/g.y.ea;Ht+=h;return{h,v:one(g)};});
   return p.reduce((a,x)=>a+x.h/Ht*x.v,0)/eg(ALL).b.ea*100;
 }
-function pY27(){
+function pY27(){return pY27a()+ppY27html();}
+function pY27a(){
   const c=UI.cat,n=NAME(c),HY=[2023,2024,2025];
   const hv=cc=>{const o={};HY.forEach(y=>{const s=S(y,1,12,cc),mi=museY(y,1,12);o[y]={ea:vEA(s),cav:cavO(y,1,12,cc).share,mu:cc===0?(mi.n?mi.ratio:null):cc===ALL?(()=>{const x=museAll(y,1,12);return x.n?x.ratio:null;})():null};});return o;};
   const rowsC=[ALL,...SHOW],V={};
@@ -469,7 +470,8 @@ function pY27(){
     `<div class="grid3 g27">${chartCard('yE','분당 생산능력 (가동속도(SPM) EA/분)',`${n} · 전년 대비 ${sgn(yoy(g.y.ea,g.b.ea))} · 2023 대비 ${sgn(yoy(g.y.ea,o.h[2023].ea))}`,lgY)}${chartCard('yV','다 cavity 비중',`${n} · 전년 대비 ${sgn(dq(g.y.cav,g.b.cav),1,'%p')} · 2023 대비 ${sgn(dq(g.y.cav,o.h[2023].cav),1,'%p')}`,lgY)}${chartCard('yM','무세정 점유율',mI2?`${c===ALL?'전체':'일관'} · 전년 대비 ${sgn(dq(g.y.mu,g.b.mu),1,'%p')}`:`${n} · 2027E 연간 ${fmt(g.y.mu)}%`,lgM)}</div>`
 }
 
-function dY27(){
+function dY27(){dY27a();ppY27draw();}
+function dY27a(){
   const c=UI.cat,H=215,g=eg(c),m=g.m;
   const ex=(f26,f27,u)=>i=>{const r=[{color:'transparent',value:fmt(m.q[i],2)+'M EA',label:'2027E 계획 수량'}];const a=f26[i],b=m[f27][i];if(a!=null&&b!=null)r.push({color:'transparent',value:u==='pp'?sgn(dq(b,a),1,'%p'):sgn(yoy(b,a)),label:`${LY} 동월 대비`});return r;};
   const e26=monthly(LY,vEA,c),v26=cavM(LY,c);
@@ -592,6 +594,40 @@ function dPP(){
   lineChart($('#ppY'),{height:H,labels:MO,series:sr,dec:0,floor0:true,yoy:'pct',aria:`${ppName(l)} 월별 인당 생산성 연도별`});
   lineChart($('#ppH'),{height:H,labels:lab,series:['il','bu'].map(k=>({name:ppName(k),color:PPC[k],vals:PP.n[k].map((v,i)=>(k==='il'&&PP.q.il[i]===0&&PP.n.il[i]===0)?null:v)})),dec:0,floor0:true,aria:'월별 직접 인원'});
   deltaCols($('#ppD'),{vals:Array.from({length:mm},(_,i)=>y===PPY[0]?null:yoy(ppv(l,ppi(y,i+1)),ppv(l,ppi(y-1,i+1)))),labels:MO.slice(0,mm),dec:1,unit:'%'});
+}
+
+/* ═════════ 2027년 예상 메뉴: 현재 기준 인원 유지 시 인당 생산성 ═════════ */
+function pp27data(){
+  const I=PPN-1,hc={il:PP.n.il[I],bu:PP.n.bu[I]};hc.all=hc.il+hc.bu;
+  const q27m=(()=>{const A=E27.g['전체'].m.q,B=E27.g['일관'].m.q;return{all:A.map(v=>v*1e6),il:B.map(v=>v*1e6),bu:A.map((v,i)=>(v-B[i])*1e6)};})();
+  return{hc,q27m};
+}
+function ppY27html(){
+  const {hc,q27m}=pp27data(),LYp=PPY[PPY.length-1],lm=PP.lastM,lm2=String(lm).padStart(2,'0'),I=PPN-1;
+  const ym=PP.labels[I].replace('.','.20').replace(/^(\d\d)\.20/,'20$1.');
+  const rows=PPL.map(([ll,n2])=>{
+    const q27=q27m[ll].reduce((a,b)=>a+b,0),mq=q27/12,v27=mq/hc[ll];
+    const v26=ppAgg(ll,LYp,1,lm).v,v25=ppAgg(ll,LYp-1,1,12).v,v23=ppAgg(ll,PPY[0],1,12).v;
+    const need=ll==='all'?q27m.il.reduce((a,b)=>a+b,0)/12/ppAgg('il',LYp,1,lm).v+q27m.bu.reduce((a,b)=>a+b,0)/12/ppAgg('bu',LYp,1,lm).v:mq/v26;
+    const d=(a,b)=>{const x=yoy(a,b);return x==null?c_('–'):c_(dcell(x,sgn(x),x>0))};
+    return`<tr${ll==='all'?' class="tot"':''}>${c_(n2,'k')}${c_(String(hc[ll]),'ref')}${c_(fmt(q27/1e6,1))}${c_(fmt(mq/1e6,2))}${c_(ppK(v27),'e27','font-weight:700')}${c_(v23==null?'–':ppK(v23))}${c_(ppK(v25))}${c_(ppK(v26),'cur')}${d(v27,v26)}${d(v27,v25)}${v23==null?c_('–'):d(v27,v23)}${c_(fmt(need,1),'e27')}${c_(sgn(need-hc[ll],1,'명'),'','font-weight:700')}</tr>`;}).join('');
+  const head=`<tr>${th('라인','rowspan="2"')}${th('현재 기준','colspan="1" class="gs"')}${th('2027E 판매계획 (현재 기준 인원 유지)','colspan="3" class="gs"')}${th('인당 생산성 비교 (천 EA/인·월)','colspan="3" class="gs"')}${th('2027E 인당 생산성 증감','colspan="3" class="gs"')}${th(`${LYp} 인당 생산성 유지 시`,'colspan="2" class="gs"')}</tr>
+    <tr>${th(`직접 인원<br><small>${ym} (명)</small>`)}${th('연간 생산량<br><small>(M EA)</small>','class="e27"')}${th('월평균 생산량<br><small>(M EA)</small>','class="e27"')}${th('인당 생산성<br><small>2027E</small>','class="e27"')}${th('2023<br><small>연 평균</small>')}${th('2025<br><small>연 평균</small>')}${th(`${LYp}<br><small>1~${lm}월</small>`,'class="cur"')}${th(`${LYp} 대비`)}${th('2025 대비')}${th('2023 대비')}${th('필요 인원<br><small>(명)</small>','class="e27"')}${th('현재 인원<br>대비')}</tr>`;
+  const mrows=PPL.map(([ll,n2])=>{const cells=q27m[ll].map(q=>c_(ppK(q/hc[ll]),'e27')).join('');const a=q27m[ll].reduce((x,y)=>x+y,0)/12/hc[ll];
+    return`<tr${ll==='all'?' class="tot"':''}>${c_(n2,'k')}${cells}${c_(ppK(a),'','font-weight:700')}</tr>`;}).join('');
+  const mh=`<tr>${th('라인')}${MO.map(m=>th(m,'class="e27"')).join('')}${th('2027E<br>월평균')}</tr>`;
+  const lg=legendHTML([{name:'2025',color:yc(2025)},{name:'2026',color:yc(2026)},{name:'2027E',color:YC27LG}]);
+  return`<h2 class="sech">인당 생산성 · 현재 기준 인원 유지 시</h2>`+
+    xl({title:'▣ 2027E 인당 생산성 (직접 인원 현 수준 유지)',sub:`${ym} Press 직접 인원(일관 ${hc.il}명·범용 ${hc.bu}명)을 2027년에도 그대로 유지한다고 가정하고, 2027E 판매계획 수량 ÷ 인원으로 계산`,head,rows,cls:'mx y27',note:`2027E 수량은 2027 판매계획(법인 기존+신규 Shield can) 기준 예상이며, 범용 = 전체 − 일관입니다. 인원은 법인 1공장 인원 현황의 Press 직접 일관·직접 범용(${ym})을 고정했고 속도·인원 효율 개선은 반영하지 않았습니다. ‘${LYp} 인당 생산성 유지 시 필요 인원’ = 2027E 월평균 생산량 ÷ ${LYp} 1~${lm}월 인당 생산성(전체는 일관·범용 합). ${LYp} 1~${lm}월 인당 생산성의 ${lm}월 수량은 ${lm}월 30일까지 ERP 실적(잠정)입니다.`})+
+    xl({title:'▣ 월별 2027E 인당 생산성 (천 EA/인)',sub:'월별 2027E 생산량 ÷ 현재 직접 인원 · 가동일수 차이는 반영하지 않은 단순 환산',head:mh,rows:mrows,cls:'y27',note:'2026 월별 실적은 인당 생산성 메뉴에서 확인할 수 있습니다.'})+
+    `<div class="grid2">${chartCard('yPa','전체 월별 인당 생산성 (천 EA/인)','2025 · 2026 실적 vs 2027E(현재 인원 유지)',lg)}${chartCard('yPb','일관 · 범용 월별 인당 생산성 (천 EA/인)',`${LYp} 실적 vs 2027E · 점선 = 2027E`,legendHTML([{name:'일관',color:PPC.il},{name:'범용',color:PPC.bu}]))}</div>`;
+}
+function ppY27draw(){
+  const {hc,q27m}=pp27data(),LYp=PPY[PPY.length-1],H=260;
+  const act=(ll,y)=>Array.from({length:12},(_,i)=>{const ii=ppi(y,i+1);if(ii>=PPN)return null;const v=ppv(ll,ii);return v==null?null:v/1e3;});
+  const f27=ll=>q27m[ll].map(q=>q/hc[ll]/1e3);
+  lineChart($('#yPa'),{height:H,labels:MO,series:[{name:'2025',color:yc(2025),vals:act('all',2025)},{name:'2026',color:yc(2026),vals:act('all',2026)},{name:'2027E',color:YC27,vals:f27('all'),dash:true}],dec:0,floor0:true,aria:'전체 2027E 월별 인당 생산성'});
+  lineChart($('#yPb'),{height:H,labels:MO,series:[{name:'일관 2026',color:PPC.il,vals:act('il',2026)},{name:'일관 2027E',color:PPC.il,vals:f27('il'),dash:true},{name:'범용 2026',color:PPC.bu,vals:act('bu',2026)},{name:'범용 2027E',color:PPC.bu,vals:f27('bu'),dash:true}],dec:0,floor0:true,aria:'일관·범용 2027E 월별 인당 생산성'});
 }
 
 /* ═════════ PAGE: 가동속도(SPM) · ST ═════════ */
