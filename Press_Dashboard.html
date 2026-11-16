@@ -398,13 +398,13 @@ function computeKeys(){
 }
 
 /* ═════════ PAGE: 월간 요약 ═════════ */
-function pSum(){
+function pSum0(){
   const c=UI.cat,n=NAME(c),mm=String(LM).padStart(2,'0'),Y0=YEARS[0];
   const mx=y=>y===LY?LM:12;
   const yv=cc=>{const o={};YEARS.forEach(y=>{const s=S(y,1,mx(y),cc),mi=museY(y,1,mx(y));o[y]={ea:vEA(s),cav:cavO(y,1,mx(y),cc).share,mu:cc===0?(mi.n?mi.ratio:null):cc===ALL?(()=>{const o=museAll(y,1,mx(y));return o.n?o.ratio:null;})():(y===LY?muse(1,LM,cc).ratio:null)};});return o;};
   const V={};[ALL,...SHOW].forEach(cc=>V[cc]=yv(cc));
   const vA=V[ALL],mI=V[0];
-  const sub=`<span class="nw">${Y0}→${LY} · <b>분당 생산능력 ${sgn(yoy(vA[LY].ea,vA[Y0].ea))}</b> · <b>다 cavity ${sgn(dpp(vA[LY].cav,vA[Y0].cav),1,'%p')}</b> · <b>일관 무세정 ${fmt(mI[LY].mu)}% (전년 ${sgn(dpp(mI[LY].mu,mI[PY].mu),1,'%p')})</b></span><br><span class="nw"><b>2027E 분당 생산능력 ${fmt(eN(ALL).y.ea)} EA/분 · 다 cavity ${fmt(eN(ALL).y.cav)}% · 일관 무세정 ${fmt(eN(0).y.mu)}%</b></span>`;
+  const sub=`<span class="nw">${Y0}→${LY} · <b>분당 생산능력 ${sgn(yoy(vA[LY].ea,vA[Y0].ea))}</b> · <b>다 cavity ${sgn(dpp(vA[LY].cav,vA[Y0].cav),1,'%p')}</b> · <b>일관 무세정 ${fmt(mI[LY].mu)}% (전년 ${sgn(dpp(mI[LY].mu,mI[PY].mu),1,'%p')})</b> · <b>${ppSumTxt()}</b></span><br><span class="nw"><b>2027E 분당 생산능력 ${fmt(eN(ALL).y.ea)} EA/분 · 다 cavity ${fmt(eN(ALL).y.cav)}% · 일관 무세정 ${fmt(eN(0).y.mu)}%</b></span>`;
   const ny=YEARS.length,muY=MUY;
   const hy=(a)=>YEARS.map(y=>th(String(y)+(y===LY?'<br><small>'+LY+'</small>':''))).join('');
   const yh=(y,i)=>th(String(y)+(y===LY?`<br><small>1~${LM}월</small>`:'<br><small>연간</small>'),`class="${((i===0?'gs ':'')+(y===LY?'cur':'')).trim()}"`);
@@ -422,7 +422,7 @@ function pSum(){
     xl({title:`▣ 제품군별 ${Y0}→${LY} 비교`,sub:`${Y0}–${PY}는 1–12월 연간, ${LY}는 1–${mm}월 누계 · 행을 클릭하면 아래 그래프가 바뀝니다`,head,rows,cls:'cmp mx y27 y28',note:`${LY}는 ${mm}월 누계, 이전 연도는 연간 비교 · ▲ 초록 개선 ▼ 빨강 하락 · *일관 2024.08 시작 · 범용 무세정은 보고서 기준(4월~) · ※ 기타 다 cavity 하락은 GH61-17737A 일관 이동 영향(제외 시 14.0%→14.7%) · 2027E(주황) = 2027 판매계획(법인 기존+신규 Shield can) 기준 예상이며 ‘2026→27E’는 2026 1~${mm}월(전 품목) 대비`})+
     `<div class="grid3 g27">${chartCard('chE','분당 생산능력 (가동속도(SPM) EA/분)',`${n} · ${PY} 대비 ${sgn(yoy(o[LY].ea,o[PY].ea))} · ${Y0} 대비 ${sgn(yoy(o[LY].ea,o[Y0].ea))}`,lg)}${chartCard('chV','다 cavity 비중',`${n} · ${PY} 대비 ${sgn(dpp(o[LY].cav,o[PY].cav),1,'%p')} · ${Y0} 대비 ${sgn(dpp(o[LY].cav,o[Y0].cav),1,'%p')}`,lg)}${chartCard('chM','무세정 점유율',mI2?`${c===ALL?'전체':'일관'} · ${PY} 대비 ${sgn(dpp(V[c][LY].mu,V[c][PY].mu),1,'%p')}`:`${n} · ${LY}년 누계 ${o[LY].mu==null?'–':fmt(o[LY].mu)+'%'}`,mI2?lgM:legendHTML([{name:String(LY),color:'var(--c3)'},{name:'2027E',color:YC27LG}]))}</div>`;
 }
-function dSum(){
+function dSum0(){
   const c=UI.cat,H=215;
   lineChart($('#chE'),{height:H,labels:MO,series:[eSer(c,'ea'),...YEARS.map(y=>({name:String(y),color:yc(y),vals:monthly(y,vEA,c)}))],dec:1,aria:'월별 분당 생산능력',extra:i=>{const d=yoy(monthly(LY,vEA,c)[i],monthly(PY,vEA,c)[i]);return d==null?[]:[{color:'transparent',value:sgn(d),label:'전년 동월 대비'}];}});
   lineChart($('#chV'),{height:H,labels:MO,series:[eSer(c,'cav'),...YEARS.map(y=>({name:String(y),color:yc(y),vals:cavM(y,c)}))],dec:1,unit:'%',floor0:true,aria:'월별 다cavity 비중',extra:i=>{const d=dpp(cavM(LY,c)[i],cavM(PY,c)[i]);return d==null?[]:[{color:'transparent',value:sgn(d,1,'%p'),label:'전년 동월 대비'}];}});
@@ -629,6 +629,41 @@ function ppY27draw(){
   lineChart($('#yPa'),{height:H,labels:MO,series:[{name:'2025',color:yc(2025),vals:act('all',2025)},{name:'2026',color:yc(2026),vals:act('all',2026)},{name:'2027E',color:YC27,vals:f27('all'),dash:true}],dec:0,floor0:true,aria:'전체 2027E 월별 인당 생산성'});
   lineChart($('#yPb'),{height:H,labels:MO,series:[{name:'일관 2026',color:PPC.il,vals:act('il',2026)},{name:'일관 2027E',color:PPC.il,vals:f27('il'),dash:true},{name:'범용 2026',color:PPC.bu,vals:act('bu',2026)},{name:'범용 2027E',color:PPC.bu,vals:f27('bu'),dash:true}],dec:0,floor0:true,aria:'일관·범용 2027E 월별 인당 생산성'});
 }
+
+/* ═════════ 월간 요약 메뉴: 인당 생산성 요약 (Press 직접 인원 기준) ═════════ */
+function ppSumTxt(){
+  const LYp=PPY[PPY.length-1],lm=PP.lastM,a=ppAgg('all',LYp,1,lm),b=ppAgg('all',LYp-1,1,12),d=yoy(a.v,b.v);
+  return `인당 생산성 ${ppK(a.v)}천 EA/인·월 (${LYp-1} 연 평균 대비 ${sgn(d)})`;
+}
+function ppSumHtml(){
+  const l=UI.ppLine||'all',nm=ppName(l),LYp=PPY[PPY.length-1],PYp=LYp-1,lm=PP.lastM,lm2=String(lm).padStart(2,'0'),I=PPN-1;
+  const ann=(ll,y)=>y===LYp?ppAgg(ll,y,1,lm):ppAgg(ll,y,1,12);
+  const yh=y=>th(String(y)+`<br><small>${y===LYp?`1~${lm}월`:'연 평균'}</small>`,y===LYp?'class="cur"':'');
+  const head=`<tr>${th('라인','rowspan="2"')}${th('인당 생산성 연 평균 (천 EA/인·월)',`colspan="${PPY.length}" class="gs"`)}${th(`${LYp} 증감`,'colspan="3" class="gs"')}${th(`${LYp}.${lm2} (잠정)`,'colspan="2" class="gs"')}${th('월평균 직접 인원','class="gs"')}</tr>
+    <tr>${PPY.map(yh).join('')}${th(`${PYp} 연 평균<br>대비`)}${th(`${PYp} 동기간<br>(1~${lm}월) 대비`)}${th(`${PPY[0]}<br>대비`)}${th('천 EA/인')}${th('전월 대비')}${th(`${LYp}<br>(명)`)}</tr>`;
+  const dc=(d,b)=>d==null?c_('–'):c_(dcell(d,sgn(d),d>0),'',b?'font-weight:700':'');
+  const rows=PPL.map(([ll,n2])=>{
+    const V=PPY.map(y=>ann(ll,y)),e=PPY.length-1;
+    const d1=yoy(V[e].v,ppAgg(ll,PYp,1,12).v),d2=yoy(V[e].v,ppAgg(ll,PYp,1,lm).v),d0=yoy(V[e].v,V[0].v);
+    const pv=ppv(ll,I),pp=ppv(ll,I-1),dm=yoy(pv,pp);
+    const cells=V.map((o,i)=>c_(o.v==null?'–':ppK(o.v)+(ll==='il'&&PPY[i]===2024?'*':''),(i===e?'cur ':'')+(i===0?'gs':'').trim(),i===e?'font-weight:700':'')).join('');
+    return`<tr class="clk${ll==='all'?' tot':''}${ll===l?' sel':''}" data-pp="${ll}">${c_(n2,'k')}${cells}${dc(d1,1)}${dc(d2)}${dc(d0)}${c_(ppK(pv))}${dc(dm)}${c_(V[e].hc==null?'–':fmt(V[e].hc,1))}</tr>`;}).join('');
+  const lgY=legendHTML(PPY.map(yy=>({name:String(yy),color:yc(yy)})));
+  return`<h2 class="sech">인당 생산성 (Press 직접 인원 기준)</h2>`+
+    xl({title:'▣ 라인별 인당 생산성 요약',sub:`월 Press 양품 수량 ÷ 월 직접 인원 · ${LYp}년은 마감 전이라 1~${lm}월 평균 · 행을 클릭하면 아래 월별 그래프가 바뀝니다`,head,rows,cls:'mx',note:`연 평균 = Σ월 수량 ÷ Σ월 직접 인원(1인당 월평균 생산량). ${PPY[0]}~${PYp}는 1~12월, ${LYp}는 1~${lm}월이며 ‘동기간 대비’는 ${PYp}년도 1~${lm}월로 맞춘 비교입니다. 직접 인원은 Press 직접 일관·직접 범용(Leader·실적집계(ERP)·Cleaning 제외)이며 전체는 합입니다. *일관 2024.08 시작(2024.09 실적 없음). ${LYp}.${lm2}는 ${lm}월 30일까지 ERP 실적(잠정)입니다. 상세는 ‘인당 생산성’ 메뉴를 참고하세요.`})+
+    `<div class="grid2">${chartCard('sPPa','연 평균 인당 생산성 (천 EA/인·월)',`${PPY[0]}~${PYp} 1~12월 · ${LYp} 1~${lm}월 평균`,lgY)}${chartCard('sPPb',`${nm} 월별 인당 생산성 (천 EA/인)`,'연도별 비교',lgY)}</div>`;
+}
+function ppSumDraw(){
+  const l=UI.ppLine||'all',LYp=PPY[PPY.length-1],lm=PP.lastM;
+  const fullF=(ll,yy)=>ppAgg(ll,yy,1,yy===LYp?lm:12);
+  const groups=PPL.map(([ll,n2])=>({label:n2.replace(' (일관+범용)',''),bars:PPY.map(yy=>{const o=fullF(ll,yy);return{v:o.v==null?null:o.v/1e3,color:yc(yy),name:yy===LYp?`${yy} 1~${lm}월`:`${yy} 연간`};})}));
+  const note=(g,i)=>{const ll=PPL[i][0],x=yoy(fullF(ll,LYp).v,ppAgg(ll,LYp-1,1,12).v);return x==null?null:{arrow:x>0?'▲ ':'▼ ',color:x>0?'var(--good)':'var(--bad)',text:sgn(x)+' 전년'};};
+  groupCols($('#sPPa'),{groups,dec:0,height:215,note});
+  const sr=PPY.map(yy=>({name:String(yy),color:yc(yy),vals:Array.from({length:12},(_,i)=>{const ii=ppi(yy,i+1);if(ii>=PPN)return null;const v=ppv(l,ii);return v==null?null:v/1e3;})})).filter(s=>s.vals.some(v=>v!=null));
+  lineChart($('#sPPb'),{height:215,labels:MO,series:sr,dec:0,floor0:true,yoy:'pct',aria:`${ppName(l)} 월별 인당 생산성 연도별`});
+}
+function pSum(){return pSum0()+ppSumHtml();}
+function dSum(){dSum0();ppSumDraw();}
 
 /* ═════════ PAGE: 가동속도(SPM) · ST ═════════ */
 function pSpm(){
