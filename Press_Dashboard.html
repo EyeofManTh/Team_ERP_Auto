@@ -237,7 +237,7 @@ function muse(m1,m2,c,y){y=y||LY;if(c===ALL&&y!==LY)return museAll(y,m1,m2);if(c
 const monthly=(y,f,c)=>Array.from({length:12},(_,i)=>{if(y===LY&&i+1>LM)return null;const o=S(y,i+1,i+1,c);return o.t?f(o):null;});
 const cavM=(y,c)=>Array.from({length:12},(_,i)=>(y===LY&&i+1>LM)?null:cavO(y,i+1,i+1,c).share);
 const METRICS={spm:{n:'가동속도(SPM) (Stroke/분)',f:vSPM,d:1,hi:true},st:{n:'ST (초/Stroke)',f:vST,d:3,hi:false},ea:{n:'가동속도(SPM) (EA/분)',f:vEA,d:1,hi:true}};
-const UI={cat:ALL,metric:'spm',spmYear:LY,spmMode:'value',cavYear:LY,cavMode:'value',museMode:'ratio',gMonYear:LY,cdTop:15,cdOnly:0};
+const UI={cat:ALL,metric:'spm',spmYear:LY,spmMode:'value',cavYear:LY,cavMode:'value',museMode:'ratio',ppLine:'all',ppYear:LY,ppMode:'prod',gMonYear:LY,cdTop:15,cdOnly:0};
 const better=(d,m)=>METRICS[m||UI.metric].hi?d>0:d<0;
 
 /* ── svg + tooltip helpers ── */
@@ -526,6 +526,63 @@ function gd27(g,key){const X=F[GN[g]],mo=gE(g).mon,vals=[],labels=[];for(let i=0
 const g27labels=()=>Array.from({length:12},(_,i)=>`27.${String(i+1).padStart(2,'0')}`);
 function g27series(base,mo,key,name,color){const n=base.length,v=Array(n).fill(null);if(n)v[n-1]=base[n-1];return{name,color:color||YC27,dash:true,vals:[...v,...mo.map(r=>r[key])]};}
 
+/* ═════════ PAGE: 인당 생산성 (법인 1공장 Press 직접 인원 기준 · 범용 / 일관) ═════════ */
+const PP={"labels":["23.01","23.02","23.03","23.04","23.05","23.06","23.07","23.08","23.09","23.10","23.11","23.12","24.01","24.02","24.03","24.04","24.05","24.06","24.07","24.08","24.09","24.10","24.11","24.12","25.01","25.02","25.03","25.04","25.05","25.06","25.07","25.08","25.09","25.10","25.11","25.12","26.01","26.02","26.03","26.04","26.05","26.06","26.07","26.08","26.09","26.10"],"lastM":10,"q":{"il":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,131990,0,817180,2085640,9383647,13217273,12160509,10590047,9734910,14737899,18823120,19724374,18674037,19584336,15326636,14676190,20672082,23005330,20650090,16661756,18542993,29944802,28645381,33069423,17379770,22157306,11900714],"bu":[67917869,82348036,97091210,73664351,61653345,67814759,86141851,78165086,70316973,47059372,46120077,36493481,50102287,35454240,41104394,26354835,36839509,43284784,48000489,39635996,34141500,40884688,39257661,37014206,36314802,47476404,53160072,45447636,50540581,58812025,56049653,46498207,49007263,54437730,45311630,47805893,49793279,29804703,34148384,25914296,41699065,49642422,52540257,31460101,35868547,19008751]},"n":{"il":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,4,4,4,4,4,4,6,9,14,15,14,14,13,13,14,14,15,16,15,15,15,15],"bu":[81,89,86,86,86,83,78,77,69,58,56,43,43,39,41,40,35,37,39,39,31,29,28,33,33,34,39,40,46,43,44,40,34,35,39,38,38,38,36,31,35,33,34,33,34,34]}};
+const PPY=[2023,2024,2025,2026], PPL=[['all','전체 (일관+범용)'],['il','일관'],['bu','범용']];
+const PPC={il:'var(--c1)',bu:'var(--c2)',all:'var(--tx2)'};
+const PPN=PP.labels.length, ppi=(y,m)=>(y-2023)*12+m-1, ppEnd=y=>(y===PPY[PPY.length-1]?PP.lastM:12);
+const ppName=l=>PPL.find(x=>x[0]===l)[1];
+function ppq(l,i){if(i<0||i>=PPN)return null;return l==='all'?PP.q.il[i]+PP.q.bu[i]:PP.q[l][i];}
+/* 실적이 없는 달(2024.09 일관 등)은 인원이 있어도 집계에서 제외 */
+function ppn(l,i){if(i<0||i>=PPN)return 0;if(l==='all')return (PP.q.il[i]>0?PP.n.il[i]:0)+(PP.q.bu[i]>0?PP.n.bu[i]:0);return PP.q[l][i]>0?PP.n[l][i]:0;}
+const ppv=(l,i)=>{const q=ppq(l,i),n=ppn(l,i);return q>0&&n>0?q/n:null;};
+function ppAgg(l,y,m1,m2){let q=0,n=0,mo=0;for(let m=m1;m<=m2;m++){const i=ppi(y,m);if(i>=PPN)break;const nn=ppn(l,i),qq=ppq(l,i);if(nn>0&&qq>0){q+=qq;n+=nn;mo++;}}return{q,n,mo,v:n?q/n:null,hc:mo?n/mo:null};}
+const ppK=v=>v==null?'–':fI(v/1e3);
+function pPP(){
+  const l=UI.ppLine||'all',nm=ppName(l),LYp=PPY[PPY.length-1],lm=PP.lastM,PYp=LYp-1;
+  const yv=(ll,y)=>ppAgg(ll,y,1,ppEnd(y));
+  const a=yv(l,LYp),b=yv(l,PYp),d1=yoy(a.v,b.v);
+  const sub=`<b>${nm}</b> 인당 생산성 ${LYp}.01–${String(lm).padStart(2,'0')} 월평균 <b>${ppK(a.v)}천 EA/인</b>, ${PYp} 연간 대비 <b>${sgn(d1)}</b>. 직접 Press 인원(Press 직접직) 기준이며 월 Press 양품 수량 ÷ 직접 인원입니다. 표의 행을 클릭하면 아래 그래프가 해당 라인으로 바뀝니다.`;
+  const lastI=PPN-1,pv=ppv(l,lastI),pp=ppv(l,lastI-1);
+  const chips=kchip(`${LYp}.${String(lm).padStart(2,'0')} 인당 생산성(잠정)`,ppK(pv)+'천 EA',dcell(yoy(pv,pp),sgn(yoy(pv,pp))+' 전월',yoy(pv,pp)>0))+kchip(`${LYp} 월평균 직접 인원`,a.hc==null?'–':fmt(a.hc,1)+'명')+kchip(`${LYp}.01–${String(lm).padStart(2,'0')} 생산량`,fmt(a.q/1e6,1)+'M EA');
+  const yh=y=>th(String(y)+(y===LYp?`<br><small>1~${lm}월</small>`:'<br><small>연간</small>'),y===LYp?'class="cur"':'');
+  const head=`<tr>${th('라인','rowspan="2"')}${th('인당 생산성 (천 EA/인·월)','colspan="6" class="gs"')}${th('월평균 직접 인원 (명)','colspan="4" class="gs"')}${th('Press 양품 수량 (백만 EA)','colspan="4" class="gs"')}</tr>
+    <tr>${PPY.map(yh).join('')}${th('전년<br>대비')}${th('2023<br>대비')}${PPY.map(yh).join('')}${PPY.map(yh).join('')}</tr>`;
+  const star=(ll,y)=>ll==='il'&&y===2024?'*':'';
+  const rows=PPL.map(([ll,n2])=>{const V=PPY.map(y=>yv(ll,y));const e=V.length-1;
+    const dP=yoy(V[e].v,V[e-1].v),d0=yoy(V[e].v,V[0].v);
+    const cv=(o,i,f,k)=>c_(o.v==null&&k==='v'?'–':f(o)+(k==='v'?star(ll,PPY[i]):''),(i===e?'cur ':'')+(i===0&&k==='v'?'gs':'').trim(),i===e?'font-weight:700':'');
+    return`<tr class="clk${ll==='all'?' tot':''}${ll===l?' sel':''}" data-pp="${ll}">${c_(n2,'k')}${V.map((o,i)=>cv(o,i,x=>ppK(x.v),'v')).join('')}${c_(dcell(dP,sgn(dP),dP>0))}${c_(d0==null?'–':dcell(d0,sgn(d0),d0>0),'','font-weight:700')}${V.map((o,i)=>c_(o.hc==null?'–':fmt(o.hc,1),(i===e?'cur ':'')+(i===0?'gs':'').trim(),i===e?'font-weight:700':'')).join('')}${V.map((o,i)=>c_(o.q?fmt(o.q/1e6,1):'–',(i===e?'cur':''),i===e?'font-weight:700':'')).join('')}</tr>`;}).join('');
+  // table 2: 월별
+  const y=UI.ppYear,py=y-1,mm=ppEnd(y),mode=UI.ppMode;
+  const MN={prod:'인당 생산성 (천 EA/인)',qty:'Press 양품 수량 (백만 EA)',hc:'직접 인원 (명)',yoy:`${py}년 같은 달 대비 인당 생산성 증감 (%)`};
+  const h2=`<tr>${th('라인')}${MO.map(m=>th(m)).join('')}${th(y===LYp?`1~${lm}월`:'연 평균')}${y===PPY[0]?'':th(y===LYp?'전년 연간<br>대비':'전년 대비')}</tr>`;
+  const r2=PPL.map(([ll,n2])=>{let cells='';for(let m=1;m<=12;m++){const i=ppi(y,m);if(m>mm){cells+=c_('');continue;}
+      if(mode==='prod'){const v=ppv(ll,i);cells+=c_(v==null?'–':ppK(v)+(ll==='il'&&y===2024&&m===8?'':''),'',v==null?'':'');}
+      else if(mode==='qty'){const q=ppq(ll,i);cells+=c_(q>0?fmt(q/1e6,1):'–');}
+      else if(mode==='hc'){const nn=ll==='all'?PP.n.il[i]+PP.n.bu[i]:PP.n[ll][i];cells+=c_(nn?String(nn):'–');}
+      else{const v=ppv(ll,i),pv2=y===PPY[0]?null:ppv(ll,i-12),x=yoy(v,pv2);cells+=c_(x==null?'–':dcell(x,sgn(x),x>0,1),'',heat(x,25,x>0));}}
+    const A=ppAgg(ll,y,1,mm),Bp=ppAgg(ll,py,1,12),dt=yoy(A.v,Bp.v);
+    const tot=mode==='prod'||mode==='yoy'?ppK(A.v):mode==='qty'?(A.q?fmt(A.q/1e6,1):'–'):(A.hc==null?'–':fmt(A.hc,1));
+    return`<tr class="clk${ll==='all'?' tot':''}${ll===l?' sel':''}" data-pp="${ll}">${c_(n2,'k')}${cells}${c_(tot,'','font-weight:700')}${y===PPY[0]?'':c_(dt==null?'–':dcell(dt,sgn(dt),dt>0))}</tr>`;}).join('');
+  const ctl2=segHTML('segPPYear',PPY.map(v=>[v,v]),UI.ppYear)+segHTML('segPPMode',[['prod','인당 생산성'],['qty','생산량'],['hc','직접 인원'],['yoy','전년 동월 대비']],UI.ppMode);
+  const lgY=legendHTML(PPY.map(yy=>({name:String(yy),color:yc(yy)})));
+  return pageHead('Press 종합 현황','인당 생산성',sub,chips)+
+    xl({title:'▣ 라인 × 연도',sub:`Press 직접 인원 기준 · ${PPY[0]}–${PYp} 연간(1~12월), ${LYp} 1~${lm}월 · 월 양품 수량 ÷ 직접 인원의 월평균`,head,rows,cls:'mx',note:`인당 생산성 = Σ월 Press 양품 수량 ÷ Σ월 직접 인원(= 1인당 월평균 생산량). 직접 인원은 법인 1공장 인원 현황의 Press ‘직접 일관’·‘직접 범용’(Leader·실적집계(ERP)·Cleaning 제외)이며 전체는 두 라인의 합입니다. *일관은 2024.08 시작(2024.09는 실적이 없어 제외). ${LYp}.${String(lm).padStart(2,'0')} 생산량은 10월 30일까지 ERP 실적 기준입니다.`})+
+    xl({title:`▣ 라인 × 월 · ${y}년`,sub:MN[mode],ctl:ctl2,head:h2,rows:r2,note:'일관 직접 인원은 2024.08부터 배정되어 이전 달은 –로 표시합니다. 행을 클릭하면 아래 그래프가 바뀝니다.'})+
+    `<h2 class="sech">${nm} · 추이</h2><div class="grid2">${chartCard('ppT','월별 인당 생산성 (천 EA/인)',`${PP.labels[0]} → ${PP.labels[PPN-1]} · 라인 비교`,legendHTML([{name:'일관',color:PPC.il},{name:'범용',color:PPC.bu},{name:'전체',color:PPC.all}]))}${chartCard('ppY',`${nm} 월별 인당 생산성`,'연도별 비교 · 천 EA/인',lgY)}</div>`+
+    `<div class="grid2">${chartCard('ppH','월별 직접 인원 (명)','Press 직접 일관 · 범용',legendHTML([{name:'일관',color:PPC.il},{name:'범용',color:PPC.bu}]))}${chartCard('ppD',`${y}년 월별 전년 동월 대비 증감 (${nm} 인당 생산성)`,`${py}년 같은 달 대비 % · 초록 = 상승, 빨강 = 하락`,'')}</div>`;
+}
+function dPP(){
+  const l=UI.ppLine||'all',y=UI.ppYear,mm=ppEnd(y);
+  const lab=PP.labels,H=290;
+  lineChart($('#ppT'),{height:H,labels:lab,series:['il','bu','all'].map(k=>({name:ppName(k),color:PPC[k],vals:lab.map((_,i)=>{const v=ppv(k,i);return v==null?null:v/1e3;})})),dec:0,floor0:true,aria:'월별 인당 생산성 라인 비교'});
+  const sr=PPY.map(yy=>({name:String(yy),color:yc(yy),vals:Array.from({length:12},(_,i)=>{const ii=ppi(yy,i+1);if(ii>=PPN)return null;const v=ppv(l,ii);return v==null?null:v/1e3;})})).filter(s=>s.vals.some(v=>v!=null));
+  lineChart($('#ppY'),{height:H,labels:MO,series:sr,dec:0,floor0:true,yoy:'pct',aria:`${ppName(l)} 월별 인당 생산성 연도별`});
+  lineChart($('#ppH'),{height:H,labels:lab,series:['il','bu'].map(k=>({name:ppName(k),color:PPC[k],vals:PP.n[k].map((v,i)=>(k==='il'&&PP.q.il[i]===0&&PP.n.il[i]===0)?null:v)})),dec:0,floor0:true,aria:'월별 직접 인원'});
+  deltaCols($('#ppD'),{vals:Array.from({length:mm},(_,i)=>y===PPY[0]?null:yoy(ppv(l,ppi(y,i+1)),ppv(l,ppi(y-1,i+1)))),labels:MO.slice(0,mm),dec:1,unit:'%'});
+}
+
 /* ═════════ PAGE: 가동속도(SPM) · ST ═════════ */
 function pSpm(){
   const c=UI.cat,n=NAME(c),mt=METRICS[UI.metric],f=mt.f,d=mt.d;
@@ -716,6 +773,7 @@ function pInfo(){
     ['2027년 예상(2027E)','2027E = 2027 판매계획 월별 수량(법인 기존 Shield can + 신규 Shield can, 생관 확정 자료) × 확정된 금형 사양(일관/범용)·Cavity·세정/무세정. 속도는 2026.01~09 실적이 있는 기존 품목은 품목별 실적(가동속도·ST)을 쓰고, 실적이 없는 기존 품목과 신규 품목은 2026 제품군·라인(일관/범용)·cavity별 평균 stroke 속도(EA/분 = stroke × cavity)를 씁니다. 반영 '+E27.cover.ana+'. 품목 믹스 변화만 반영하고 속도·세척 개선은 반영하지 않았습니다. 종합 현황·일관·INNER WALL 화면의 2027E(주황)와 ‘2026→27E’ 대비는 2026 1~9월 전 품목 실적 기준이며, ‘2027년 예상’ 메뉴의 2026은 2027E에 반영된 동일 품목 기준입니다.'],
     ['2027E 세정/무세정','판매계획 확정 자료의 세정/무세정 구분을 그대로 씁니다(100% 무세정 또는 100% 세정). 2026 실적에서 일부만 세정한 혼합 코드는 세정으로 확정했고, 앞으로 DRY 대신 ‘무세정’으로 표기합니다. GH61-17737A는 2027E 1 cavity·무세정 100%, 가동속도 2026 EA/분의 50%(Stroke 동일)로 잡았습니다.'],
     ['GH98 분리','GH98 조립 코드는 같은 모델의 2026 Press 부품(Shield can + INNER WALL)으로 나눠 수량을 1:1 부여했습니다(BOM 확인 필요).'],
+    ['인당 생산성','법인 1공장 Press 인당 생산성 = 월 Press 양품 수량 ÷ 월 직접 인원. 직접 인원은 ‘법인 1공장 인원 현황(2023.01~2026.10)’의 Press 직접 일관·직접 범용 인원이며 Press Leader·실적집계(ERP)·Cleaning·주재원은 제외합니다. 수량은 일관 = Press auto charge, 범용 = Press Charge(일관 제외 전체) 양품 수량이며 전체는 두 라인의 합(인원도 합)입니다. 연·기간 값은 Σ수량 ÷ Σ인원(= 월평균 1인당 생산량)이고, 일관 2024.09는 실적이 없어 제외했습니다. 2026.10은 10월 30일까지 ERP 실적입니다.'],
     ['자료 출처','일관 · INNER WALL Press cavity별 생산비율 및 가동속도(SPM) 분석 (자료 활용) 엑셀, 법인 Press 품목구분별 월별 가동속도(SPM) 분석 데이터.']];
   return pageHead('공통','집계 기준','대시보드 수치의 산출 방식과 자료 출처입니다.')+`<div class="basis">${B.map(([h,p])=>`<div><h4>${h}</h4><p>${p}</p></div>`).join('')}</div>`;
 }
@@ -726,6 +784,7 @@ const IC={
   grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/>',
   drop:'<path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/>',
+  people:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.3c2.6.2 4.5 2.2 4.5 5"/>',
   layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   trend:'<path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/>',
@@ -733,7 +792,7 @@ const IC={
   list:'<path d="M5 6h14M5 12h14M5 18h9"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
 const NAV=[
-  {g:'Press 종합 현황',items:[['sum','월간 요약','grid',pSum,dSum],['spm','가동속도(SPM) · ST','gauge',pSpm,dSpm],['muse','무세정','drop',pMuse,dMuse],['cav','Cavity 비율','layers',pCav,dCav]]},
+  {g:'Press 종합 현황',items:[['sum','월간 요약','grid',pSum,dSum],['spm','가동속도(SPM) · ST','gauge',pSpm,dSpm],['muse','무세정','drop',pMuse,dMuse],['cav','Cavity 비율','layers',pCav,dCav],['pp','인당 생산성','people',pPP,dPP]]},
   {g:'2027년 사업 계획',items:[['y27','2027년 예상','trend',pY27,dY27]]},
   {g:'일관 Press 분석',items:[['i-yr','연도별 요약','cal',()=>pGYr('i'),()=>dGYr('i')],['i-mo','월별 추이','trend',()=>pGMon('i'),()=>dGMon('i')]]},
   {g:'INNER WALL 분석',items:[['w-yr','연도별 요약','cal',()=>pGYr('w'),()=>dGYr('w')],['w-mo','월별 추이','trend',()=>pGMon('w'),()=>dGMon('w')]]}];
@@ -745,7 +804,8 @@ function bind(){
   const P=$('#page');
   P.querySelectorAll('tr[data-cat]').forEach(tr=>tr.addEventListener('click',()=>{UI.cat=+tr.dataset.cat;render(true);}));
   const seg=(id,key,num)=>{P.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener('click',()=>{UI[key]=num?+b.dataset.v:b.dataset.v;render(true);}));};
-  seg('segMetric','metric');seg('segSpmYear','spmYear',1);seg('segSpmMode','spmMode');seg('segMuseMode','museMode');seg('segCavYear','cavYear',1);seg('segCavMode','cavMode');seg('segGMonYear','gMonYear');
+  seg('segMetric','metric');seg('segSpmYear','spmYear',1);seg('segSpmMode','spmMode');seg('segMuseMode','museMode');seg('segCavYear','cavYear',1);seg('segCavMode','cavMode');seg('segGMonYear','gMonYear');seg('segPPYear','ppYear',1);seg('segPPMode','ppMode');
+  P.querySelectorAll('tr[data-pp]').forEach(tr=>tr.addEventListener('click',()=>{UI.ppLine=tr.dataset.pp;render(true);}));
   P.querySelectorAll('#segGMonYear button').forEach(b=>b.addEventListener('click',()=>{UI.gMonYear=b.dataset.v==='all'?'all':+b.dataset.v;render(true);},{once:false}));
 }
 function route(){const id=(location.hash||'#sum').slice(1);cur=PAGES[id]?id:'sum';
