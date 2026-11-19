@@ -507,10 +507,10 @@ function mu27row(c,mode){const g=eN(c===ALL?ALL:0),m=g.m;let cells='';
   return`<tr>${c_('2027E','k e27')}${cells}${c_(mode==='ratio'?fmt(g.y.mu)+'%':fI(u/1e3),'e27','font-weight:700')}${c_('–','c')}${c_(fI(u/1e3))}${c_(fI(q/1e3))}${c_(fI((q-u)/1e3))}</tr>`;}
 function mu27tab(mode,c){
   const head=`<tr>${th('제품군')}${MO.map(m=>th(m)).join('')}${th('2027E 연간')}${th('무세정 수량(EA)')}${th('양품 수량(EA)')}</tr>`;
-  const rows=[ALL,0,1,3,2,4,6].map(cc=>{const g=eN(cc),m=g.m,u=g.y.q*g.y.mu/100*1e6,has=g.y.mu>=.05||cc===ALL;let cells='';
+  const rows=[ALL,0,1].map(cc=>{const g=eN(cc),m=g.m,u=g.y.q*g.y.mu/100*1e6,has=g.y.mu>=.05||cc===ALL;let cells='';
     for(let i=0;i<12;i++){const v=mode==='ratio'?m.mu[i]:(m.q[i]==null?null:m.q[i]*m.mu[i]/100*1e6);if(!has||v==null){cells+=c_('–','c');continue;}cells+=c_(mode==='ratio'?fmt(v):fI(v/1e3),'',mode==='ratio'?bar(v,100):'');}
     return`<tr class="clk${cc===ALL?' tot':''}${cc===c?' sel':''}" data-cat="${cc}">${c_(NAME(cc),'k')}${cells}${c_(has?(mode==='ratio'?fmt(g.y.mu)+'%':fI(u/1e3)):'–','e27','font-weight:700')}${c_(has?fI(u):'–')}${c_(fI(g.y.q*1e6))}</tr>`;}).join('');
-  return xl({title:'▣ 제품군 × 월 · 2027E',sub:mode==='ratio'?'2027 판매계획 기준 무세정 비율 (무세정 수량 ÷ 양품 수량, %)':'2027 판매계획 기준 무세정 수량 (천 EA)',head,rows,cls:'mx',note:'2027E = 판매계획 월별 수량 × 확정된 세정/무세정 구분(혼합 코드는 세정). 무세정 대상이 아닌 제품군은 –로 표시합니다. 행을 클릭하면 아래 그래프가 바뀝니다.'});}
+  return xl({title:'▣ 제품군 × 월 · 2027E',sub:mode==='ratio'?'2027 판매계획 기준 무세정 비율 (무세정 수량 ÷ 양품 수량, %)':'2027 판매계획 기준 무세정 수량 (천 EA)',head,rows,cls:'mx',note:'2027E = 판매계획 월별 수량 × 확정된 세정/무세정 구분(혼합 코드는 세정). 전체에는 무세정 대상이 아닌 제품군(INNER WALL·REAR MID·BRACKET·기타)의 수량이 포함되고, 범용은 범용 제품군(Shield can류) 기준입니다. 행을 클릭하면 아래 그래프가 바뀝니다.'});}
 function mu27cols(){return Array.from({length:12},(_,i)=>({label:MO[i],segs:[0,1].map(cc=>{const m=eN(cc).m;return{v:(m.q[i]||0)*(m.mu[i]||0)/100,color:cc===0?'var(--c1)':'var(--c2)',n:NAME(cc)};})}));}
 /* 일관 / INNER WALL */
 const gE=g=>E27.g[GN[g]].cv;
@@ -701,8 +701,9 @@ function dSpm(){
 
 /* ═════════ PAGE: 무세정 ═════════ */
 const MUY=[...new Set(MU.map(r=>r[0]))].sort((x,y)=>x-y);
+const MUC=()=>[ALL,0,1].includes(UI.cat)?UI.cat:ALL;
 function pMuse(){
-  const c=UI.cat,n=NAME(c),mm=String(LM).padStart(2,'0'),mode=UI.museMode,isI=(c===0||c===ALL);
+  const c=MUC(),n=NAME(c),mm=String(LM).padStart(2,'0'),mode=UI.museMode,isI=(c===0||c===ALL);
   const tot=muse(1,LM,c),mon=Array.from({length:LM},(_,i)=>muse(i+1,i+1,c));
   const last=mon[LM-1].ratio||0,prev=LM>1?(mon[LM-2].ratio||0):null,first=mon[0].ratio||0;
   const I=museYc(LY,1,LM,c),IP=museYc(PY,1,12,c),dI=dpp(I.ratio,IP.ratio);
@@ -715,7 +716,7 @@ function pMuse(){
   else{sub=`<b>${n}</b> 무세정 비율 ${LY}.01–${mm} 누계 <b>${fmt(tot.ratio||0)}%</b>(${fmt(tot.u/1e6)}M EA). 1월 ${fmt(first)}%에서 ${LM}월 ${fmt(last)}%로 <b>${sgn(dpp(last,first),1,'%p')}</b> 변했습니다. 범용(60톤 포함)은 올해 60톤 4월, 범용(60톤 제외) 6월부터 진행했으며 경영진 보고서 방식(세척 이력 없는 코드)으로 집계합니다.`;
     chips=kchip('누계 무세정 비율',fmt(tot.ratio||0)+'%')+kchip(`${LM}월`,fmt(last)+'%',dcell(prev==null?null:dpp(last,prev),sgn(dpp(last,prev),1,'%p')+' 전월',true))+kchip('1월 대비',sgn(dpp(last,first),1,'%p'));}
   const head=`<tr>${th('제품군')}${MO.map(m=>th(m)).join('')}${th(`1~${LM}월 누계`)}${th('무세정 수량(EA)')}${th('양품 수량(EA)')}</tr>`;
-  const rows=[ALL,0,1,3,2,4,6].map(cc=>{const o=Array.from({length:LM},(_,i)=>muse(i+1,i+1,cc));const t=muse(1,LM,cc);const has=t.u>0||cc===ALL;let cells='';
+  const rows=[ALL,0,1].map(cc=>{const o=Array.from({length:LM},(_,i)=>muse(i+1,i+1,cc));const t=muse(1,LM,cc);const has=t.u>0||cc===ALL;let cells='';
     for(let m=0;m<12;m++){if(m>=LM){cells+=c_('');continue;}if(!has||(cc===1&&!o[m].q)){cells+=c_('–','c');continue;}const v=mode==='ratio'?(o[m].ratio||0):o[m].u;cells+=c_(mode==='ratio'?fmt(v):fI(v/1e3),'',mode==='ratio'?bar(v,100):'');}
     return`<tr class="clk${cc===ALL?' tot':''}${cc===c?' sel':''}" data-cat="${cc}">${c_(NAME(cc),'k')}${cells}${c_(has?(mode==='ratio'?fmt(t.ratio||0)+'%':fI(t.u/1e3)):'–','','font-weight:700')}${c_(has?fI(t.u):'–')}${c_(fI(t.q))}</tr>`;}).join('');
   const ctl=segHTML('segMuseMode',[['ratio','비율 (%)'],['qty','수량 (천 EA)']],UI.museMode);
@@ -725,12 +726,12 @@ function pMuse(){
     return`<tr class="${y===LY?'tot':''}">${c_(y+'년','k')}${cells}${c_(mode==='ratio'?fmt(T.ratio)+'%':fI(T.u/1e3),'','font-weight:700')}${c_(D.n?(mode==='ratio'?fmt(D.ratio)+'%':fI(D.u/1e3)):'–','c')}${c_(fI(T.u/1e3))}${c_(fI(T.q/1e3))}${c_(T.cs?fI(T.cs/1e3):'–','c')}</tr>`;}).join('');
   return pageHead('Press 종합 현황','무세정 현황',sub,chips)+
     xl({title:`▣ ${c===ALL?'전체':'일관'} 무세정 · 연도별 월 추이 (${MUY[0]}→${LY})`,sub:mode==='ratio'?'무세정 비율 = (Press 수량 − 세척 수량) ÷ Press 수량 · 월별 값은 %':'무세정 양품 수량 (천 EA)',ctl,head:h2,rows:r2+mu27row(c,mode),cls:'mx',note:(c===ALL?'전체 = 무세정 수량 ÷ 전체 Press 양품 수량이며, 2024·2025년은 일관 무세정만 반영하고(2024년은 8월 이후) 범용 무세정은 2026년부터입니다. ':'')+'일관 코드별로 월별 Press 수량에서 같은 달 세척(SC1) 수량을 뺀 값이 무세정 수량입니다(세척이 Press 수량보다 많으면 Press 수량까지만 차감). 일관은 2024.08부터 진행했고 2024.09는 실적이 없습니다.'})+
-    xl({title:`▣ 제품군 × 월 · ${LY}년`,sub:mode==='ratio'?'무세정 비율 (무세정 수량 ÷ 양품 수량, %)':'무세정 양품 수량 (천 EA)',head,rows,cls:'mx',note:'일관은 코드별 월 Press 수량에서 같은 달 세척 수량을 뺀 값이고, 범용(60톤 포함)은 경영진 보고서 방식으로, 올해 세척(SC1) 이력이 없는 코드의 Press 수량을 무세정으로 봅니다. 60톤은 4월, 범용(60톤 제외)은 6월부터 집계하고 그 전 달은 –로 표시합니다. 무세정 대상이 아닌 제품군은 –로 표시합니다. 행을 클릭하면 아래 그래프가 바뀝니다.'})+
+    xl({title:`▣ 제품군 × 월 · ${LY}년`,sub:mode==='ratio'?'무세정 비율 (무세정 수량 ÷ 양품 수량, %)':'무세정 양품 수량 (천 EA)',head,rows,cls:'mx',note:'일관은 코드별 월 Press 수량에서 같은 달 세척 수량을 뺀 값이고, 범용(60톤 포함)은 경영진 보고서 방식으로, 올해 세척(SC1) 이력이 없는 코드의 Press 수량을 무세정으로 봅니다. 60톤은 4월, 범용(60톤 제외)은 6월부터 집계하고 그 전 달은 –로 표시합니다. 전체에는 무세정 대상이 아닌 제품군(INNER WALL·REAR MID·BRACKET·기타)의 양품 수량이 포함되고, 범용은 범용 제품군(Shield can류) 기준입니다. 행을 클릭하면 아래 그래프가 바뀝니다.'})+
     mu27tab(mode,c)+
     `<h2 class="sech">${isI?(c===ALL?'전체':'일관'):n} · 추이</h2><div class="grid2">${chartCard('chM',isI?(c===ALL?'전체':'일관')+' 월별 무세정 비율':'월별 무세정 비율',isI?'연도별 비교 · %':`${n} · 양품 수량 기준 · %`,isI?legendHTML([...MUY.map(y=>({name:String(y),color:yc(y)})),{name:'2027E',color:YC27LG}]):'')}${chartCard('chQ','월별 무세정 수량',`${LY}년 · 백만 EA · 제품군별 구성`,legendSw([{name:'일관',color:'var(--c1)'},{name:'범용',color:'var(--c2)'}]))}</div>`+`<div class="dwrap">${chartCard('chQ27','월별 무세정 수량 · 2027E','2027E · 백만 EA · 제품군별 구성',legendSw([{name:'일관',color:'var(--c1)'},{name:'범용',color:'var(--c2)'}]))}</div>`+(isI?`<div class="dwrap">${chartCard('chD',`${c===ALL?'전체':'일관'} 월별 전년 동월 대비 증감 (무세정 비율)`,`${PY}년 같은 달 대비 %p · 초록 = 증가, 빨강 = 감소`,'')}</div>`:'')
 }
 function dMuse(){
-  const c=UI.cat;
+  const c=MUC();
   if(c===0||c===ALL)deltaCols($('#chD'),{vals:Array.from({length:LM},(_,i)=>{const a=museYc(LY,i+1,i+1,c).ratio,b=museYc(PY,i+1,i+1,c).ratio;return a==null||b==null?null:a-b;}),labels:MO.slice(0,LM),dec:1,unit:'%p'});
   if(c===0||c===ALL){
     lineChart($('#chM'),{yoy:'pp',labels:MO,series:[eSer(c,'mu'),...MUY.map(y=>({name:String(y),color:yc(y),vals:Array.from({length:12},(_,i)=>(y===LY&&i+1>LM)?null:museYc(y,i+1,i+1,c).ratio)}))],dec:1,unit:'%',cap:100,floor0:c===ALL,aria:(c===ALL?'전체':'일관')+' 월별 무세정 비율 연도별',extra:i=>{const a=museYc(LY,i+1,i+1,c),b=museYc(PY,i+1,i+1,c);return a.ratio==null||b.ratio==null?[]:[{color:'transparent',value:sgn(dpp(a.ratio,b.ratio),1,'%p'),label:'전년 동월 대비'}];}});
