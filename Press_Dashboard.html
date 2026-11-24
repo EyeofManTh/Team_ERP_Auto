@@ -566,6 +566,41 @@ function ppHCtable(){
   return xl({title:`▣ 월별 직접 인원 현황 · ${y}년 (법인 1공장)`,sub:'Press 직접 일관 · 직접 범용 인원만 표시 · 단위: 명 · 연도는 위 ‘라인 × 월’ 표와 같이 바뀝니다',ctl:segHTML('segPPYear2',PPY.map(v=>[v,v]),UI.ppYear),head:h,rows,cls:'mx',
     note:`법인 1공장 인원 현황의 ‘Press 직접 일관’·‘Press 직접 범용’ 값입니다(Part·Leader·실적집계(ERP)·Cleaning 인원은 제외). 일관은 2024.08부터 배정되어 이전 달은 –입니다. 평균은 생산 실적이 있는 달만 단순 평균하며(${y===LYp?`${y}년은 1~${lm}월`:'연간'}), 인당 생산성 계산에 쓰는 인원과 같습니다.`});
 }
+
+/* ── Rev 2: 연 평균 직접 인원 · 인당 생산성 (전체) 통합 차트 ── */
+const PPCB={bar:'var(--c1)',line:'var(--c3)'};
+function ppAnnAll(){const LYp=PPY[PPY.length-1],lm=PP.lastM;return PPY.map(y=>{const o=ppAgg('all',y,1,y===LYp?lm:12);return{y,hc:o.hc,v:o.v==null?null:o.v/1e3,lab:y===LYp?`${y} (1~${lm}월)`:String(y)};});}
+function ppComboLg(){return legendHTML([{name:'직접 인원 (명)',color:PPCB.bar},{name:'인당 생산성 (천 EA/인·월)',color:PPCB.line}]);}
+function ppCombo(host,H){host.textContent='';
+  const A=ppAnnAll(),w=Math.max(280,host.clientWidth),h=H,m={l:14,r:14,t:26,b:34},n=A.length;
+  const band=(w-m.l-m.r)/n,bw=Math.min(72,band*.46),base=h-m.b;
+  const mh=Math.max(...A.map(a=>a.hc))*2.2,ml=Math.max(...A.map(a=>a.v))*1.12;
+  const Yb=v=>m.t+(1-v/mh)*(base-m.t),Yl=v=>m.t+(1-v/ml)*(base-m.t);
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'img','aria-label':'연 평균 직접 인원과 인당 생산성'},host);
+  el('line',{x1:m.l,x2:w-m.r,y1:base,y2:base,style:'stroke:var(--line-2);stroke-width:1'},svg);
+  const X=i=>m.l+band*(i+.5);
+  A.forEach((a,i)=>{const top=Yb(a.hc),bh=base-top;const r=vbar(svg,X(i)-bw/2,top,bw,bh,5,PPCB.bar,{style:`fill:${PPCB.bar};transition:opacity .15s`});
+    const t=tx(svg,X(i),top+(bh>26?19:-7),fmt(a.hc,1)+'명','vl2','middle');if(bh>26)t.setAttribute('style','fill:#fff;font-weight:700');
+    tx(svg,X(i),h-10,a.lab,'tk2','middle');});
+  const pts=A.map((a,i)=>[X(i),Yl(a.v)]);
+  el('path',{d:'M'+pts.map(p=>p.join(',')).join('L'),style:`fill:none;stroke:${PPCB.line};stroke-width:3;stroke-linejoin:round`},svg);
+  A.forEach((a,i)=>{el('circle',{cx:pts[i][0],cy:pts[i][1],r:5.5,style:`fill:var(--card);stroke:${PPCB.line};stroke-width:3`},svg);
+    tx(svg,pts[i][0],pts[i][1]-13,fmt(a.v,0),'vl','middle').setAttribute('style',`fill:${PPCB.line};font-weight:700`);
+    const hit=el('rect',{x:X(i)-band/2,y:m.t,width:band,height:base-m.t,style:'fill:transparent'},svg);
+    hit.addEventListener('pointermove',e=>showTip(e.clientX,e.clientY,a.lab,[{color:PPCB.bar,value:fmt(a.hc,1),label:'명 · 직접 인원 (연 평균)'},{color:PPCB.line,value:fmt(a.v,0),label:'천 EA/인·월 · 인당 생산성'}]));hit.addEventListener('pointerleave',hideTip);});
+}
+function ppRev2Html(){
+  const A=ppAnnAll(),a0=A[0],a2=A[A.length-2],a3=A[A.length-1],LYp=PPY[PPY.length-1],lm=PP.lastM;
+  const dh=yoy(a3.hc,a0.hc),dv=yoy(a3.v,a0.v),dv2=yoy(a3.v,a2.v);
+  const blk=(t,big,small,good)=>`<div style="padding:12px 14px;border-radius:12px;background:var(--card-2);border:1px solid var(--line)"><div class="sub" style="margin:0">${t}</div><div style="font:700 24px var(--f-d);color:${good===null?'var(--tx)':good?'var(--good)':'var(--bad)'};margin:4px 0 2px">${big}</div><div class="sub" style="margin:0">${small}</div></div>`;
+  return`<h2 class="sech">연 평균 직접 인원 · 인당 생산성 (${PPY[0]}~${LYp})</h2><div class="grid2" style="grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)">`+
+    chartCard('ppCmb','Press 직접 인원 연 평균과 인당 생산성',`법인 1공장 · 일관+범용 · ${LYp}년은 마감 전 1~${lm}월 평균`,ppComboLg())+
+    `<div class="card"><div class="card-h"><div><h3>핵심 요약</h3><div class="sub">${PPY[0]} 대비 · ${LYp-1} 대비</div></div></div><div style="display:grid;gap:12px">`+
+    blk('직접 인원 (연 평균)',`${fmt(a0.hc,0)}명 → ${fmt(a3.hc,0)}명`,`${sgn(dh)} (${PPY[0]} 대비)`,dh<0)+
+    blk('인당 생산성 (천 EA/인·월)',`${fmt(a0.v,0)} → ${fmt(a3.v,0)}`,`${sgn(dv)} (${PPY[0]} 대비)`,dv>0)+
+    blk(`${LYp} vs ${LYp-1} 인당 생산성`,sgn(dv2),`${fmt(a2.v,0)} → ${fmt(a3.v,0)} (${LYp-1}은 연 평균)`,dv2>0)+
+    `</div></div></div>`;
+}
 function pPP(){
   const l=UI.ppLine||'all',nm=ppName(l),LYp=PPY[PPY.length-1],lm=PP.lastM,PYp=LYp-1,lm2=String(lm).padStart(2,'0');
   const full=(ll,y)=>ppAgg(ll,y,1,12);               /* 연 평균 (2026은 마감 전이라 1~집계월 평균) */
@@ -600,7 +635,7 @@ function pPP(){
     return`<tr class="clk${ll==='all'?' tot':''}${ll===l?' sel':''}" data-pp="${ll}">${c_(n2,'k')}${cells}${c_(tot,'','font-weight:700')}${y===PPY[0]?'':c_(dt==null?'–':dcell(dt,sgn(dt),dt>0))}</tr>`;}).join('');
   const ctl2=segHTML('segPPYear',PPY.map(v=>[v,v]),UI.ppYear)+segHTML('segPPMode',[['prod','인당 생산성'],['qty','생산량'],['hc','직접 인원'],['yoy','전년 동월 대비']],UI.ppMode);
   const lgY=legendHTML(PPY.map(yy=>({name:String(yy),color:yc(yy)})));
-  return pageHead('Press 종합 현황','인당 생산성',sub,chips)+
+  return pageHead('Press 종합 현황','인당 생산성',sub,chips)+ppRev2Html()+
     xl({title:'▣ 라인 × 연도 · 연 평균',sub:`Press 직접 인원 기준 · ${LYp}년은 마감 전이라 1~${lm}월 평균 · 동기간(1~${lm}월) 평균으로도 비교`,head,rows,cls:'mx',note:`인당 생산성 = Σ월 Press 양품 수량 ÷ Σ월 직접 인원(= 1인당 월평균 생산량). 연 평균은 ${PPY[0]}~${PYp}는 1~12월, ${LYp}는 1~${lm}월이며, ②동기간 평균은 모든 연도를 1~${lm}월로 맞춰 계절·월 수 차이를 없앤 비교입니다. 직접 인원은 법인 1공장 인원 현황의 Press ‘직접 일관’·‘직접 범용’(Leader·실적집계(ERP)·Cleaning 제외)이며 전체는 두 라인의 합입니다. *일관은 2024.08 시작(2024.09는 실적이 없어 제외, 동기간 2024는 8·10월). ${LYp}.${lm2} 생산량은 10월 30일까지 ERP 실적(잠정)입니다.`})+
     xl({title:`▣ 라인 × 월 · ${y}년`,sub:MN[mode],ctl:ctl2,head:h2,rows:r2,note:`일관 직접 인원은 2024.08부터 배정되어 이전 달은 –로 표시합니다. ${y===LYp?`1~${lm}월 평균은 ${PYp}년 연 평균(1~12월)과 비교합니다. `:''}행을 클릭하면 아래 그래프가 바뀝니다.`})+ppHCtable()+
     `<h2 class="sech">연 평균 비교</h2><div class="grid2">${chartCard('ppA',`연 평균 인당 생산성 (천 EA/인·월)`,`${PPY[0]}~${PYp} 1~12월 · ${LYp} 1~${lm}월 평균`,lgY)}${chartCard('ppS',`동기간(1~${lm}월) 평균 인당 생산성`,`매년 1~${lm}월 평균 · 천 EA/인·월`,lgY)}</div>`+
@@ -608,6 +643,7 @@ function pPP(){
     `<div class="grid2">${chartCard('ppH','월별 직접 인원 추이 (명)',`${PP.labels[0]} → ${PP.labels[PPN-1]} · Press 직접 일관 · 범용 · 합계`,legendHTML([{name:'합계',color:PPC.all},{name:'일관',color:PPC.il},{name:'범용',color:PPC.bu}]))}${chartCard('ppHS',`${UI.ppYear}년 월별 직접 인원 구성 (명)`,'Press 직접 일관 + 범용',legendHTML([{name:'일관',color:PPC.il},{name:'범용',color:PPC.bu}]))}</div><div class="grid2">${chartCard('ppD',`${y}년 월별 전년 동월 대비 증감 (${nm} 인당 생산성)`,`${py}년 같은 달 대비 % · 초록 = 상승, 빨강 = 하락`,'')}</div>`;
 }
 function dPP(){
+  ppCombo($('#ppCmb'),300);
   const l=UI.ppLine||'all',y=UI.ppYear,mm=ppEnd(y),LYp=PPY[PPY.length-1],lm=PP.lastM;
   const lab=PP.labels,H=290;
   const grp=(fn)=>PPL.map(([ll,n2])=>({label:n2.replace(' (일관+범용)',''),bars:PPY.map(yy=>{const o=fn(ll,yy);return{v:o.v==null?null:o.v/1e3,color:yc(yy),name:yy===LYp?`${yy} 1~${lm}월`:`${yy} ${fn===sameF?'1~'+lm+'월':'연간'}`};})}));
@@ -679,14 +715,14 @@ function ppSumHtml(){
   const lgY=legendHTML(PPY.map(yy=>({name:String(yy),color:yc(yy)})));
   return`<h2 class="sech pb">인당 생산성 (Press 직접 인원 기준)</h2>`+
     xl({title:'▣ 라인별 인당 생산성 요약',sub:`월 Press 양품 수량 ÷ 월 직접 인원 · ${LYp}년은 마감 전이라 1~${lm}월 평균 · 행을 클릭하면 아래 월별 그래프가 바뀝니다`,head,rows,cls:'mx',note:`연 평균 = Σ월 수량 ÷ Σ월 직접 인원(1인당 월평균 생산량). ${PPY[0]}~${PYp}는 1~12월, ${LYp}는 1~${lm}월이며 ‘동기간 대비’는 ${PYp}년도 1~${lm}월로 맞춘 비교입니다. 직접 인원은 Press 직접 일관·직접 범용(Leader·실적집계(ERP)·Cleaning 제외)이며 전체는 합입니다. *일관 2024.08 시작(2024.09 실적 없음). ${LYp}.${lm2}는 ${lm}월 30일까지 ERP 실적(잠정)입니다. 상세는 ‘인당 생산성’ 메뉴를 참고하세요.`})+
-    `<div class="grid2">${chartCard('sPPa','연 평균 인당 생산성 (천 EA/인·월)',`${PPY[0]}~${PYp} 1~12월 · ${LYp} 1~${lm}월 평균`,lgY)}${chartCard('sPPb',`${nm} 월별 인당 생산성 (천 EA/인)`,'연도별 비교',lgY)}</div>`;
+    `<div class="grid2">${chartCard('sPPa','연 평균 직접 인원 · 인당 생산성 (전체)',`${PPY[0]}~${PYp} 1~12월 · ${LYp} 1~${lm}월 평균`,ppComboLg())}${chartCard('sPPb',`${nm} 월별 인당 생산성 (천 EA/인)`,'연도별 비교',lgY)}</div>`;
 }
 function ppSumDraw(){
   const l=UI.ppLine||'all',LYp=PPY[PPY.length-1],lm=PP.lastM;
   const fullF=(ll,yy)=>ppAgg(ll,yy,1,yy===LYp?lm:12);
   const groups=PPL.map(([ll,n2])=>({label:n2.replace(' (일관+범용)',''),bars:PPY.map(yy=>{const o=fullF(ll,yy);return{v:o.v==null?null:o.v/1e3,color:yc(yy),name:yy===LYp?`${yy} 1~${lm}월`:`${yy} 연간`};})}));
   const note=(g,i)=>{const ll=PPL[i][0],x=yoy(fullF(ll,LYp).v,ppAgg(ll,LYp-1,1,12).v);return x==null?null:{arrow:x>0?'▲ ':'▼ ',color:x>0?'var(--good)':'var(--bad)',text:sgn(x)+' 전년'};};
-  groupCols($('#sPPa'),{groups,dec:0,height:215,note});
+  ppCombo($('#sPPa'),215);
   const sr=PPY.map(yy=>({name:String(yy),color:yc(yy),vals:Array.from({length:12},(_,i)=>{const ii=ppi(yy,i+1);if(ii>=PPN)return null;const v=ppv(l,ii);return v==null?null:v/1e3;})})).filter(s=>s.vals.some(v=>v!=null));
   lineChart($('#sPPb'),{height:215,labels:MO,series:sr,dec:0,floor0:true,yoy:'pct',aria:`${ppName(l)} 월별 인당 생산성 연도별`});
 }
