@@ -172,12 +172,13 @@ table.x td,table.x tbody tr:nth-child(even) td,table.x tr.tot td,table.x tr.flag
 table.x tr.tot td{border-top:1px solid var(--line-2);font-weight:700}
 table.x tr.sel td{font-weight:700}
 table.x tr.sel td.k{box-shadow:inset 3px 0 0 var(--tx)}
-table.x .dl,table.x .dl.up,table.x .dl.dn,table.x .dl.nt{background:transparent!important;color:var(--tx)!important;padding:0!important;border-radius:0}
-table.x .up,table.x .dn,table.x .nt{color:var(--tx)!important}
+/* 증감: 배경 없이 글자색만 (증가 초록 / 감소 빨강) */
+.dl,table.x .dl{background:transparent!important;padding:0!important;border-radius:0}
+.dl.up,table.x .dl.up{color:var(--good)!important}.dl.dn,table.x .dl.dn{color:var(--bad)!important}.dl.nt,table.x .dl.nt{color:var(--tx2)!important}
+table.x .up{color:var(--good)!important}table.x .dn{color:var(--bad)!important}table.x .nt{color:var(--tx2)!important}
 table.x .mu{color:var(--tx)}
 table.x .badge{background:transparent;color:var(--tx);border:1px solid var(--line-2)}
 .xl-h{background:#fff}.xl-n{background:#fff}
-.dl,.dl.up,.dl.dn,.dl.nt{background:transparent!important;color:var(--tx)!important;padding:0!important;border-radius:0}
 @media print{
   @page{size:A4 landscape;margin:8mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -434,7 +435,7 @@ function pSum0(){
   const lg=legendHTML([...YEARS.map(y=>({name:String(y),color:yc(y)})),{name:'2027E',color:YC27LG}]),lgM=legendHTML([...muY.map(y=>({name:String(y),color:yc(y)})),{name:'2027E',color:YC27LG}]);
   const o=V[c],mI2=(c===0||c===ALL);
   return pageHead('Press 종합 현황','월간 Press 생산성 요약',sub)+
-    xl({title:`▣ 제품군별 ${Y0}→${LY} 비교`,sub:`${Y0}–${PY}는 1–12월 연간, ${LY}는 1–${mm}월 누계 · 행을 클릭하면 아래 그래프가 바뀝니다`,head,rows,cls:'cmp mx y27 y28',note:`${LY}는 ${mm}월 누계, 이전 연도는 연간 비교 · ▲ 증가 ▼ 감소 · *일관 2024.08 시작 · 2026 무세정은 법인 자료(PRESS & CLEANING X) 기준, 범용 = 일관을 뺀 전체 Press · ※ 기타 다 cavity 하락은 GH61-17737A 일관 이동 영향(제외 시 14.0%→14.3%) · 2027E(주황) = 2027 판매계획(법인 기존+신규 Shield can) 기준 예상이며 ‘2026→27E’는 2026 1~${mm}월(전 품목) 대비`})+
+    xl({title:`▣ 제품군별 ${Y0}→${LY} 비교`,sub:`${Y0}–${PY}는 1–12월 연간, ${LY}는 1–${mm}월 누계 · 행을 클릭하면 아래 그래프가 바뀝니다`,head,rows,cls:'cmp mx y27 y28',note:`${LY}는 ${mm}월 누계, 이전 연도는 연간 비교 · ▲ 초록 개선 ▼ 빨강 하락 · *일관 2024.08 시작 · 2026 무세정은 법인 자료(PRESS & CLEANING X) 기준, 범용 = 일관을 뺀 전체 Press · ※ 기타 다 cavity 하락은 GH61-17737A 일관 이동 영향(제외 시 14.0%→14.3%) · 2027E(주황) = 2027 판매계획(법인 기존+신규 Shield can) 기준 예상이며 ‘2026→27E’는 2026 1~${mm}월(전 품목) 대비`})+
     `<div class="grid3 g27">${chartCard('chE','분당 생산능력 (가동속도(SPM) EA/분)',`${n} · ${PY} 대비 ${sgn(yoy(o[LY].ea,o[PY].ea))} · ${Y0} 대비 ${sgn(yoy(o[LY].ea,o[Y0].ea))}`,lg)}${chartCard('chV','다 cavity 비중',`${n} · ${PY} 대비 ${sgn(dpp(o[LY].cav,o[PY].cav),1,'%p')} · ${Y0} 대비 ${sgn(dpp(o[LY].cav,o[Y0].cav),1,'%p')}`,lg)}${chartCard('chM','무세정 점유율',mI2?`${c===ALL?'전체':'일관'} · ${PY} 대비 ${sgn(dpp(V[c][LY].mu,V[c][PY].mu),1,'%p')}`:`${n} · ${LY}년 누계 ${o[LY].mu==null?'–':fmt(o[LY].mu)+'%'}`,mI2?lgM:legendHTML([{name:String(LY),color:'var(--c3)'},{name:'2027E',color:YC27LG}]))}</div>`;
 }
 function dSum0(){
@@ -481,7 +482,7 @@ function pY27a(){
   const lgY=legendHTML([...YEARS.map(y=>({name:String(y),color:yc(y)})),{name:'2027E',color:YC27LG}]);
   const lgM=mI2?legendHTML([...MUY.map(y=>({name:String(y),color:yc(y)})),{name:'2027E',color:YC27LG}]):legendHTML([{name:String(LY),color:yc(LY)},{name:'2027E',color:YC27LG}]);
   return pageHead('2027년 사업 계획 기준','2027년 예상 Press 생산성 요약',sub)+
-    xl({title:'▣ 제품군별 2026→2027E 비교',sub:`2023–2025는 1–12월 연간(전 품목), 2026은 2027E 반영 품목 기준 1–09월 누계(속도 산정 기준), 2027E는 1–12월 예상 · 행을 클릭하면 아래 그래프가 바뀝니다`,head,rows,cls:'cmp mx y27',note:`2027E = 2027 판매계획 월별 수량(법인 기존 Shield can + 신규 Shield can, 생관 확정 자료) × 금형 사양·cavity·세정/무세정 확정값. 속도는 2026.1~9월 실적이 있는 기존 품목은 품목별 실적, 실적이 없는 기존 품목과 신규 품목은 2026 제품군·라인·cavity별 평균 stroke 속도 · 혼합(일부 세정) 코드는 세정으로 확정 · 품목 믹스 변화만 반영(속도·세척 개선 미반영) · 2026 동일품목은 2026 실적이 있는 기존 품목이라 전년 대비·다 cavity 효과에 신규·미실적 품목 믹스 효과가 포함됩니다 · GH61-17737A는 2027E 1 cavity·무세정 100%, 가동속도 2026 EA/분의 50%(Stroke 동일) 적용 · ▲ 증가 ▼ 감소 · *일관 2024.08 시작 · 반영 ${E27.cover.ana}`})+
+    xl({title:'▣ 제품군별 2026→2027E 비교',sub:`2023–2025는 1–12월 연간(전 품목), 2026은 2027E 반영 품목 기준 1–09월 누계(속도 산정 기준), 2027E는 1–12월 예상 · 행을 클릭하면 아래 그래프가 바뀝니다`,head,rows,cls:'cmp mx y27',note:`2027E = 2027 판매계획 월별 수량(법인 기존 Shield can + 신규 Shield can, 생관 확정 자료) × 금형 사양·cavity·세정/무세정 확정값. 속도는 2026.1~9월 실적이 있는 기존 품목은 품목별 실적, 실적이 없는 기존 품목과 신규 품목은 2026 제품군·라인·cavity별 평균 stroke 속도 · 혼합(일부 세정) 코드는 세정으로 확정 · 품목 믹스 변화만 반영(속도·세척 개선 미반영) · 2026 동일품목은 2026 실적이 있는 기존 품목이라 전년 대비·다 cavity 효과에 신규·미실적 품목 믹스 효과가 포함됩니다 · GH61-17737A는 2027E 1 cavity·무세정 100%, 가동속도 2026 EA/분의 50%(Stroke 동일) 적용 · ▲ 초록 개선 ▼ 빨강 하락 · *일관 2024.08 시작 · 반영 ${E27.cover.ana}`})+
     `<div class="grid3 g27">${chartCard('yE','분당 생산능력 (가동속도(SPM) EA/분)',`${n} · 전년 대비 ${sgn(yoy(g.y.ea,g.b.ea))} · 2023 대비 ${sgn(yoy(g.y.ea,o.h[2023].ea))}`,lgY)}${chartCard('yV','다 cavity 비중',`${n} · 전년 대비 ${sgn(dq(g.y.cav,g.b.cav),1,'%p')} · 2023 대비 ${sgn(dq(g.y.cav,o.h[2023].cav),1,'%p')}`,lgY)}${chartCard('yM','무세정 점유율',mI2?`${c===ALL?'전체':'일관'} · 전년 대비 ${sgn(dq(g.y.mu,g.b.mu),1,'%p')}`:`${n} · 2027E 연간 ${fmt(eM(c).y.mu)}%`,lgM)}</div>`
 }
 
